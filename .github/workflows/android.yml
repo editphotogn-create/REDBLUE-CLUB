@@ -1,0 +1,48 @@
+
+name: Build REDBLUE CLUB APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
+        run: |
+          mkdir project
+          unzip -q REDBLUE_CLUB_Android_v1.1.zip -d project
+          FILE=$(find project -name settings.gradle.kts -print -quit)
+          if [ -z "$FILE" ]; then
+            echo "Project settings.gradle.kts not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$FILE")" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: gradle -p "$PROJECT_DIR" assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: REDBLUE-CLUB-APK
+          path: '**/build/outputs/apk/debug/*.apk'
+          if-no-files-found: error
